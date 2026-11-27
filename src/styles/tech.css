@@ -133,7 +133,7 @@
         var(--aurora-bottom),
         transparent 72%
       );
-    opacity: calc(var(--aurora-opacity) + var(--scroll-progress, 0) * 0.12);
+    opacity: var(--aurora-opacity);
   }
 
   /* 暗角 + 侧辉光 + 细噪点：暗角把视线收拢到中间的内容列，侧辉光给两侧留一点
@@ -428,6 +428,27 @@
     transform: translateY(-1px);
     border-color: var(--primary);
     color: var(--primary);
+  }
+}
+
+/* 极光随整页滚动略微增强：滚动驱动动画替代原先 1% 节流写 CSS 变量的 JS，
+   全程在合成线程完成。不支持滚动时间线的浏览器保持基础透明度——极光本身仍完整，
+   只少了这点增强，按装饰性渐进增强处理。 */
+@supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+  body.tech-theme::after {
+    /* 长写：避免 Lightning CSS 把 animation-timeline 合并进 animation 简写，
+       那会生成浏览器判为无效的整条声明。 */
+    animation-name: aurora-progress;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@keyframes aurora-progress {
+  to {
+    opacity: calc(var(--aurora-opacity) + 0.12);
   }
 }
 

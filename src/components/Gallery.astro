@@ -52,6 +52,7 @@ const closeLabel = t(lang, "common.aria.close");
     <dialog
       class="lightbox fixed inset-0 z-[10000] m-auto w-[min(1100px,92vw)] rounded-2xl border border-[var(--card-edge)] bg-card-bg p-0 text-deep-text"
       aria-labelledby="gallery-lightbox-title"
+      closedby="any"
       data-gallery-lightbox
     >
       <div class="relative">
@@ -241,9 +242,20 @@ const closeLabel = t(lang, "common.aria.close");
       .querySelector("[data-gallery-close]")
       ?.addEventListener("click", () => dialog.close());
 
-    // 点击遮罩区域关闭（dialog 本体之外的部分）
-    dialog.addEventListener("click", (event) => {
-      if (event.target === dialog) dialog.close();
-    });
+    // 原生 closedby="any" 已处理点击遮罩关闭；仅为缺少该特性的浏览器
+    //（如 Safari）补一份点击遮罩兜底。
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+      dialog.addEventListener("click", (event) => {
+        if (event.target !== dialog) return;
+        // 点在 dialog 自身盒内（padding/背景）不应关闭，只有真正落在遮罩上才关
+        const rect = dialog.getBoundingClientRect();
+        const inside =
+          event.clientX >= rect.left &&
+          event.clientX <= rect.right &&
+          event.clientY >= rect.top &&
+          event.clientY <= rect.bottom;
+        if (!inside) dialog.close();
+      });
+    }
   }
 </script>

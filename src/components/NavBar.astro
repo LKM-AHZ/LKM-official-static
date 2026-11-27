@@ -153,6 +153,17 @@ const brandLabel = lang === "en" ? "PHIENTIST" : t(lang, "common.brand");
   </div>
 </nav>
 
+<style>
+  /* 图标显隐跟 aria-expanded 走：状态在无障碍属性上，视觉就不会与它分叉。
+     开态规则未分层，优先于 Tailwind utilities 里的 .hidden。 */
+  [data-nav-toggle][aria-expanded="true"] [data-nav-icon="open"] {
+    display: none;
+  }
+  [data-nav-toggle][aria-expanded="true"] [data-nav-icon="close"] {
+    display: flex;
+  }
+</style>
+
 <script>
   const shell = document.querySelector<HTMLElement>("[data-nav-shell]");
   const toggle = document.querySelector<HTMLButtonElement>("[data-nav-toggle]");
@@ -174,13 +185,8 @@ const brandLabel = lang === "en" ? "PHIENTIST" : t(lang, "common.brand");
     const setOpen = (open: boolean): void => {
       panel.style.maxHeight = open ? `${panel.scrollHeight}px` : "0px";
       panel.inert = !open;
+      // 图标显隐由 aria-expanded 驱动（见下方 scoped 样式），无需在此同步 class
       toggle.setAttribute("aria-expanded", String(open));
-      toggle
-        .querySelector<HTMLElement>('[data-nav-icon="open"]')
-        ?.classList.toggle("hidden", open);
-      toggle
-        .querySelector<HTMLElement>('[data-nav-icon="close"]')
-        ?.classList.toggle("hidden", !open);
     };
 
     toggle.addEventListener("click", () => {
@@ -219,7 +225,11 @@ const brandLabel = lang === "en" ? "PHIENTIST" : t(lang, "common.brand");
       const path = window.location.pathname.replace(/^\/(zh|en)(?=\/|$)/, "");
       if (path === "" || path === "/") {
         event.preventDefault();
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        // 显式 smooth 会绕过全局 reduced-motion 降级，需自行判断
+        const reduced = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
       }
     });
 </script>

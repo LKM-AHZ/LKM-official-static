@@ -163,16 +163,38 @@ const typingTexts = [title, subtitle].filter(Boolean);
   .hero-title-sizer > span::before {
     content: attr(data-sizer-text);
   }
+
+  /* 首屏随滚动渐隐：滚动驱动动画，由合成线程处理，主线程不再逐帧写样式。
+     不支持的浏览器保持完整首屏。 */
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    @media (prefers-reduced-motion: no-preference) {
+      [data-hero-inner] {
+        /* 用长写：Lightning CSS 会把 animation 简写与 animation-timeline
+           合并成浏览器判为无效的声明，长写可绕开该合并。 */
+        animation-name: hero-fade-out;
+        animation-duration: auto;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: scroll(root);
+        animation-range: 0px 72vh;
+      }
+      @keyframes hero-fade-out {
+        to {
+          opacity: 0.45;
+          translate: 0 -26px;
+        }
+      }
+    }
+  }
 </style>
 
 <script>
   import { afterFirstInteraction } from "../lib/after-interaction";
 
   const hero = document.querySelector<HTMLElement>("[data-hero]");
-  const inner = document.querySelector<HTMLElement>("[data-hero-inner]");
   const target = document.querySelector<HTMLElement>("[data-typing-content]");
 
-  if (hero && inner && target) {
+  if (hero && target) {
     const el = target;
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
@@ -257,20 +279,6 @@ const typingTexts = [title, subtitle].filter(Boolean);
 
         schedule(700);
       });
-
-    // 首屏随滚动渐隐（背景的滚动响应统一由 TechBackground 写 --scroll-progress）
-    let lastProgress = -1;
-    const onScroll = (): void => {
-      const p = Math.min(window.scrollY / (window.innerHeight * 0.72), 1);
-      if (p === lastProgress) return;
-      lastProgress = p;
-      inner.style.opacity = String(1 - p * 0.55);
-      if (!reduced) {
-        inner.style.transform = `translateY(${p * -26}px)`;
-      }
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
   }
 
   document
@@ -278,6 +286,12 @@ const typingTexts = [title, subtitle].filter(Boolean);
     ?.addEventListener("click", () => {
       const id = hero?.dataset.heroAnchor;
       if (!id) return;
-      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      // 显式 smooth 会绕过全局 reduced-motion 降级，需自行判断
+      const reduced = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      document
+        .getElementById(id)
+        ?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
     });
 </script>

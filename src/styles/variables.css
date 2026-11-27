@@ -31,9 +31,6 @@
   --leading-heading: 1.2;
   --tracking-body: 0;
   --tracking-heading: 0.01em;
-
-  /* 整页滚动进度（0→1）：由 TechBackground 写入，驱动 body::after 侧辉光 */
-  --scroll-progress: 0;
 }
 
 /* 英文页面的行高/字距单独收紧：中文需要更大的行距来区分行，英文则不需要。 */

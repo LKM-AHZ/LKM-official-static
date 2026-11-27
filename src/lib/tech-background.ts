@@ -340,7 +340,6 @@ outColor = vec4(u_color.rgb * a, a);
   let drift = 0;
   let driftTarget = 0;
   let lastScrollY = window.scrollY;
-  let lastProgress = -1;
 
   /** 循环回绕：让节点在视差偏移后仍铺满屏幕 */
   function wrap(v: number, min: number, max: number): number {
@@ -530,12 +529,6 @@ outColor = vec4(u_color.rgb * a, a);
     pointer.y = e.clientY / window.innerHeight - 0.5;
   }
 
-  let scrollHeight = document.documentElement.scrollHeight;
-  const resizeObserver = new ResizeObserver(() => {
-    scrollHeight = document.documentElement.scrollHeight;
-  });
-  resizeObserver.observe(document.body);
-
   function onScroll(): void {
     const y = window.scrollY;
     const dy = y - lastScrollY;
@@ -547,17 +540,6 @@ outColor = vec4(u_color.rgb * a, a);
       // 冲量只由真实滚动增量驱动。此前 wheel 事件也叠加一次同方向冲量，
       // 同一次手势被计两遍，很快把 ±6 钳位打满、失去纵深层次
       impulse = Math.max(-6, Math.min(6, impulse + dy * 0.02));
-    }
-    // 全局滚动进度（0→1）：供 tech.css 的极光层消费，让每个页面而不只是首页 Hero
-    // 的背景对滚动有响应。写 CSS 变量会触发一次样式重算，故按 1% 变化阈值节流
-    const maxY = scrollHeight - h;
-    const progress = maxY > 0 ? Math.min(y / maxY, 1) : 0;
-    if (Math.abs(progress - lastProgress) >= 0.01) {
-      lastProgress = progress;
-      document.documentElement.style.setProperty(
-        "--scroll-progress",
-        progress.toFixed(3),
-      );
     }
   }
 
@@ -590,7 +572,6 @@ outColor = vec4(u_color.rgb * a, a);
     window.removeEventListener("resize", resize);
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("scroll", onScroll);
-    resizeObserver.disconnect();
     offTheme();
     c.style.display = "none";
   });
