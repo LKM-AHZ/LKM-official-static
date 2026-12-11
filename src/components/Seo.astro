@@ -47,7 +47,7 @@ const {
 const site = Astro.site;
 const canonical = site
   ? new URL(Astro.url.pathname + Astro.url.search, site).href
-  : undefined;
+  : Astro.url.pathname + Astro.url.search;
 // 分享图是站内路径时要带部署前缀（GitHub Pages 项目页挂在子路径下）
 const ogImage = site ? new URL(publicUrl(image), site).href : publicUrl(image);
 // 尺寸只对品牌图成立：文章页用的是远程分享图（内容里是 1200x650），
